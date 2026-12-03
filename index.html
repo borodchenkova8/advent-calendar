@@ -48,6 +48,7 @@ position:relative;aspect-ratio:1/1.06;background:var(--cream);cursor:pointer;tra
 .num{font:500 clamp(2rem,9.5vw,3.2rem)/1 'Cormorant Garamond',serif;color:#A0626A;font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
 .cap{position:absolute;bottom:22px;font:400 7px/1 Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,233,218,.55)}
 .bt{font:500 clamp(.78rem,3.4vw,1rem)/1.15 'Cormorant Garamond',serif;color:var(--cream);text-align:center;padding:0 14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.cb{position:absolute;top:-8px;left:-8px;z-index:5;width:28px;height:28px;border-radius:50%;background:#F4E9DA;color:#1A0F10;font-size:14px}
 .eb{position:absolute;top:-8px;right:-8px;z-index:5;width:28px;height:28px;border-radius:50%;background:#CDAA7D;color:#1A0F10;font-size:14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #CDAA7D;outline-offset:2px}
 #door{position:fixed;inset:0;z-index:100;perspective:1800px;overflow:hidden}
@@ -137,6 +138,7 @@ html.fonts .dt,html.fonts .ttl{opacity:1}
       <div class="pt-3 flex items-center justify-between gap-2 border-t border-white/10">
         <button id="prev" onclick="nav(-1)" class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs disabled:opacity-30">← Назад</button>
         <div class="flex gap-2">
+          <button id="cclose" onclick="closeSlot(cur)" class="hidden px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-xs">↺ Закрыть</button>
           <button id="cedit" onclick="editCurrent()" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs">✏️</button>
           <button onclick="hide('card')" class="px-4 py-2 rounded-xl bg-gold-500 text-slate-950 font-semibold text-xs">Отлично!</button>
         </div>
@@ -213,10 +215,11 @@ function render(){
     c.innerHTML=`<div class="inner stamp${op?' is-open':''}" role="button" tabindex="0" aria-label="${isCount()?left+' дн. до Нового года':'День '+dd(i)}">
       <div class="face front"><i class="frame"></i><span class="num">${big}</span>${cap?`<span class="cap">${cap}</span>`:''}</div>
       <div class="face back"><i class="frame"></i><p class="bt">${esc(it.t)}</p></div></div>
-      ${parent?'<button class="eb" aria-label="Изменить">✎</button>':''}`;
+      ${parent?'<button class="eb" aria-label="Изменить">✎</button>':''}${parent&&op?'<button class="cb" aria-label="Закрыть окошко">↺</button>':''}`;
     const inner=c.querySelector('.inner');
     inner.onclick=()=>openDay(s.id);
     inner.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDay(s.id)}};
+    const cbn=c.querySelector('.cb');if(cbn)cbn.onclick=e=>{e.stopPropagation();closeSlot(s.id)};
     const eb=c.querySelector('.eb');if(eb)eb.onclick=e=>{e.stopPropagation();openEdit(s.id)};
     g.appendChild(c);
   });
@@ -229,6 +232,7 @@ function snowBurst(el){if(typeof confetti!=='function')return;
   confetti({...b,particleCount:80,startVelocity:20,gravity:.45,decay:.93,ticks:260,scalar:.6,colors:['#ffffff','#E6EEF8','#C9D7EA']});
   confetti({...b,particleCount:16,startVelocity:13,gravity:.3,decay:.94,ticks:320,scalar:1.4,colors:['#ffffff','#DCE6F4']});
 }
+function closeSlot(id){S.opened=S.opened.filter(x=>x!==id);save();if(cur===id)hide('card');render();toast('Окошко снова закрыто')}
 function openDay(id){
   const i=idx(id);if(i<0)return;
   if(locked(i)){toast('⏳ Это окошко откроется '+dd(i)+' декабря!');return}
@@ -241,7 +245,7 @@ function openDay(id){
   cur=id;const it=get(S.slots[i]);
   $('cbadge').textContent=badge(i);$('ctitle').textContent=it.t;$('ctask').textContent=it.k;const nt=(it.n||'').trim();$('cnote').classList.toggle('hidden',!(parent&&nt));$('cnote').textContent='Для родителей: '+nt;
     $('prev').disabled=i===0;$('next').disabled=i===N()-1;
-  $('cedit').classList.toggle('hidden',!parent);
+  $('cedit').classList.toggle('hidden',!parent);$('cclose').classList.toggle('hidden',!parent);
   show('card');
 }
 function nav(n){const j=idx(cur)+n;if(j>=0&&j<N())openDay(S.slots[j].id)}
